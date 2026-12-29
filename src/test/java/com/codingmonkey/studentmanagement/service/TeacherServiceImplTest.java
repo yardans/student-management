@@ -6,6 +6,7 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.when;
 
 import java.util.Collections;
@@ -28,8 +29,11 @@ import com.codingmonkey.studentmanagement.domain.dto.response.TeacherResponseDTO
 import com.codingmonkey.studentmanagement.exception.NotFoundException;
 import com.codingmonkey.studentmanagement.exception.TeacherDetailsException;
 import com.codingmonkey.studentmanagement.mapper.TeacherMapper;
+import com.codingmonkey.studentmanagement.repositories.HomeworkRepository;
 import com.codingmonkey.studentmanagement.repositories.SubjectRepository;
 import com.codingmonkey.studentmanagement.repositories.TeacherRepository;
+import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.http.HttpStatus;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.PageRequest;
@@ -43,10 +47,23 @@ class TeacherServiceImplTest {
   private TeacherRepository teacherRepository;
   @Mock
   private SubjectRepository subjectRepository;
+  @Mock
+  private HomeworkRepository homeworkRepository;
   @Spy
   private TeacherMapper teacherMapper = Mappers.getMapper(TeacherMapper.class);
 
   private final Pageable pageable = PageRequest.of(0, 10);
+
+  @Test
+  void deleteTeacher_whenAnAssignmentIsAddedDuringDeletion_returnsSafeConflict() {
+    when(homeworkRepository.existsByTeacherTeacherId(1)).thenReturn(false);
+    doThrow(new DataIntegrityViolationException("Database error details")).when(teacherRepository).flush();
+
+    TeacherDetailsException error = assertThrows(TeacherDetailsException.class, () -> teacherService.deleteById(1));
+
+    assertEquals(HttpStatus.CONFLICT, error.getStatusCode());
+    assertEquals("Cannot delete a teacher with dependent records", error.getMessage());
+  }
 
   @Test
   void getAllTeachers_whenTeachersArePresent_expectAllTeachersDetails() {

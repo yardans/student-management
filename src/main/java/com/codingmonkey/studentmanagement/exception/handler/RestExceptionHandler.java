@@ -2,7 +2,7 @@ package com.codingmonkey.studentmanagement.exception.handler;
 
 import com.codingmonkey.studentmanagement.exception.ErrorResponse;
 import com.codingmonkey.studentmanagement.exception.NotFoundException;
-import com.codingmonkey.studentmanagement.exception.StudentDetailsException;
+import com.codingmonkey.studentmanagement.exception.TeacherDetailsException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.context.support.DefaultMessageSourceResolvable;
@@ -79,6 +79,13 @@ public class RestExceptionHandler {
     LOGGER.error("Error message :: {}", exception.getMessage());
     return ResponseEntity.status(HttpStatus.NOT_FOUND)
         .body(new ErrorResponse(HttpStatus.NOT_FOUND.value(), exception.getMessage(), Instant.now().toString()));
+  }
+
+  @ExceptionHandler(TeacherDetailsException.class)
+  public ResponseEntity<ErrorResponse> handleTeacherDetailsException(TeacherDetailsException exception) {
+    HttpStatus status = exception.getStatusCode();
+    return ResponseEntity.status(status)
+        .body(new ErrorResponse(status.value(), exception.getMessage(), Instant.now().toString()));
   }
 
   @ExceptionHandler

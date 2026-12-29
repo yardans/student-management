@@ -9,8 +9,33 @@ the following features:
 
 - [x] student information
 - [ ] Exams info
-- [ ] Homework assignment
+- [x] Homework assignment
 - [ ] Adding UI to the project
+
+## Homework assignments
+
+Send a JSON request to `POST /api/teachers/{teacherId}/homework` to assign homework to a class.
+
+```json
+{
+  "name": "Forces",
+  "subject": "Science",
+  "classNumber": 9,
+  "initialDate": "2026-01-10",
+  "finalDate": "2026-01-14"
+}
+```
+
+The teacher ID and the subject/class pair must already exist. The final date may
+equal the initial date. The response includes the assignment ID and teacher's name.
+
+* `GET /api/teachers/{teacherId}/homework` lists assignments created by that teacher.
+* `GET /api/students/{studentId}/homework` lists assignments for the student's current class.
+
+Both lists accept `page` (starting at 0) and `size` and default to the earliest due date first.
+
+Deleting a teacher with assigned homework returns `409 Conflict`. The teacher
+and assignments are preserved. Teachers without homework can still be deleted.
 
 ## Technology Used:
 

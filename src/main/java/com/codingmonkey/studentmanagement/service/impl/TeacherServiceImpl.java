@@ -7,15 +7,18 @@ import com.codingmonkey.studentmanagement.domain.entity.TeacherEntity;
 import com.codingmonkey.studentmanagement.exception.NotFoundException;
 import com.codingmonkey.studentmanagement.exception.TeacherDetailsException;
 import com.codingmonkey.studentmanagement.mapper.TeacherMapper;
+import com.codingmonkey.studentmanagement.repositories.HomeworkRepository;
 import com.codingmonkey.studentmanagement.repositories.SubjectRepository;
 import com.codingmonkey.studentmanagement.repositories.TeacherRepository;
 import com.codingmonkey.studentmanagement.service.TeacherService;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.util.HashSet;
 import java.util.List;
@@ -29,13 +32,16 @@ public class TeacherServiceImpl implements TeacherService {
   private final TeacherRepository teacherRepository;
   private final SubjectRepository subjectRepository;
   private final TeacherMapper teacherMapper;
+  private final HomeworkRepository homeworkRepository;
 
   public TeacherServiceImpl(final TeacherRepository teacherRepository,
                             final SubjectRepository subjectRepository,
-                            final TeacherMapper teacherMapper) {
+                            final TeacherMapper teacherMapper,
+                            final HomeworkRepository homeworkRepository) {
     this.teacherRepository = teacherRepository;
     this.subjectRepository = subjectRepository;
     this.teacherMapper = teacherMapper;
+    this.homeworkRepository = homeworkRepository;
   }
 
   @Override
@@ -143,8 +149,18 @@ public class TeacherServiceImpl implements TeacherService {
   }
 
   @Override
+  @Transactional
   public void deleteById(final int teacherId) {
-    teacherRepository.deleteById(teacherId);
+    if (homeworkRepository.existsByTeacherTeacherId(teacherId)) {
+      throw new TeacherDetailsException("Cannot delete a teacher with assigned homework", HttpStatus.CONFLICT);
+    }
+    try {
+      teacherRepository.deleteById(teacherId);
+      // Check the foreign key here in case an assignment was added after the lookup.
+      teacherRepository.flush();
+    } catch (DataIntegrityViolationException ex) {
+      throw new TeacherDetailsException("Cannot delete a teacher with dependent records", HttpStatus.CONFLICT);
+    }
   }
 
   private List<String> getSubjects(final TeacherEntity teacherEntity) {
